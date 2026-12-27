@@ -1,7 +1,6 @@
 """The installer's firewall rule blocks the program it names (research 7.3, with its control). The probe is a separate small
 exe built without the guard, so only the firewall stands between it and the network. The rule text is the installer's."""
 import pathlib
-import socket
 import subprocess
 import sys
 
@@ -10,6 +9,10 @@ import pytest
 pytestmark = [pytest.mark.windows, pytest.mark.skipif(sys.platform != "win32", reason="Windows only")]
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 NETSH = r"C:\Windows\System32\netsh.exe"
+# A real remote host, because Windows Firewall doesn't filter loopback, and a connection to this computer's own address is
+# loopback (the first Windows run connected straight through the rule). Only this throwaway probe connects, never the app;
+# the GitHub runner and Joe's computer both reach it (Joe chose this in M15).
+TARGET = ("github.com", "443")
 PROBE = '''
 import socket, sys
 s = socket.socket(); s.settimeout(3)
@@ -40,17 +43,11 @@ def test_outbound_block_rule_blocks_the_ruled_program(tmp_path):
     subprocess.run([sys.executable, "-m", "PyInstaller", "--onefile", "--distpath", str(tmp_path / "dist"), "--workpath",
                     str(tmp_path / "work"), "--specpath", str(tmp_path), str(src)], check=True)
     exe = tmp_path / "dist" / "probe.exe"
-    host = socket.gethostbyname(socket.gethostname())
-    srv = socket.socket()
-    srv.bind((host, 0))
-    srv.listen(5)
-    port = srv.getsockname()[1]
     rule = iss_rule("out", exe.parent)
     name = rule.split('name="', 1)[1].split('"', 1)[0]
     try:
-        assert run_probe(exe, host, port) == "CONNECTED", "control failed"
+        assert run_probe(exe, *TARGET) == "CONNECTED", "control failed: this computer can't reach the target at all"
         subprocess.run(f'"{NETSH}" {rule}', check=True, shell=False)
-        assert run_probe(exe, host, port).startswith("BLOCKED_OR_FAILED")
+        assert run_probe(exe, *TARGET).startswith("BLOCKED_OR_FAILED")
     finally:
         subprocess.run([NETSH, "advfirewall", "firewall", "delete", "rule", f"name={name}"])
-        srv.close()
