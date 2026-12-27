@@ -1,4 +1,6 @@
-"""A-17: uninstalling closes Wholecount through Restart Manager and leaves an unrelated process running."""
+"""A-17: uninstalling asks Wholecount to close (the uninstaller's InitializeUninstall, M15) and leaves an unrelated process
+running. The uninstaller relaunches itself from a temporary copy, so the test waits for the app rather than for a fixed
+time, and shows the uninstall log when the app is still open."""
 import subprocess
 import sys
 import time
@@ -18,10 +20,15 @@ def test_uninstall_leaves_an_unrelated_process(tmp_path):
     app = subprocess.Popen([str(target / "Wholecount.exe")])
     try:
         time.sleep(5)
-        subprocess.run([str(target / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], check=True,
-                       timeout=600)
-        time.sleep(3)
-        assert app.poll() is not None
+        log = tmp_path / "uninstall.log"
+        subprocess.run([str(target / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/LOG={log}"],
+                       check=True, timeout=600)
+        deadline = time.monotonic() + 30
+        while app.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.5)
+        text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else "(no uninstall log)"
+        assert app.poll() is not None, "Wholecount is still open. Uninstall log:\n" + text
+        assert "Uninstall: Wholecount closed" in text, text
         assert other.poll() is None
     finally:
         other.terminate()
