@@ -65,15 +65,24 @@ def map_table(work, schema, overrides=()):
 
 
 def standardize(work, schema, defaults, today, date_setting=None):
-    """Steps 4 and 5 (P-STD, P-VAL)."""
+    """Steps 4 and 5 (P-STD, P-VAL). date_setting is {field key: DateFieldSetting} for this table, so every date field uses
+    its own order and two-digit rule (M11 question 3). A single setting is read as Date_of_Birth's."""
     t, prep, m = work.table, work.prepared, work.mapping
-    dob = m.column_for("Date_of_Birth")
-    if dob is not None:
-        meta = {} if dob.derived else {i: x for (i, c), x in t.meta.items() if c == dob.index}
-        work.contexts["Date_of_Birth"] = date_context(decide(collect_evidence(prep.values(dob.name), meta)), date_setting)
+    settings = date_setting if isinstance(date_setting, dict) else {"Date_of_Birth": date_setting}
+    for key in date_field_keys(schema):
+        col = m.column_for(key)
+        if col is None:
+            continue
+        meta = {} if col.derived else {i: x for (i, c), x in t.meta.items() if c == col.index}
+        work.contexts[key] = date_context(decide(collect_evidence(prep.values(col.name), meta)), settings.get(key))
     work.inputs = build_inputs(prep, m, defaults, schema)
     work.rows = standardize_table(work.inputs, schema, TableOptions(work.contexts), today)
     return work
+
+
+def date_field_keys(schema):
+    """Date_of_Birth and every enabled custom date field."""
+    return [f.key for f in schema.enabled_fields() if f.key == "Date_of_Birth" or getattr(f.type, "value", None) == "date"]
 
 
 def restandardize(row_input, values, schema, contexts, today):

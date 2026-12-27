@@ -108,8 +108,8 @@ def _works(session, load, tables, file_of, sink):
         overrides = tuple((f, c) for (fn, i, f), c in session.setup.items("mappings") if (fn, i) == (name, idx))
         pl.map_table(w, schema, overrides)
         defaults = tuple(SourceDefault(t.key, f, v) for (fn, i, f), v in session.setup.items("defaults") if (fn, i) == (name, idx))
-        setting = session.setup.get("date_orders", (name, idx, "Date_of_Birth"))
-        pl.standardize(w, schema, defaults, session.today(), setting)
+        settings = {k: session.setup.get("date_orders", (name, idx, k)) for k in pl.date_field_keys(schema)}
+        pl.standardize(w, schema, defaults, session.today(), settings)
         works.append(w)
     return works
 
