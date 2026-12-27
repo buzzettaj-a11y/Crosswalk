@@ -9,6 +9,7 @@ import io
 import json
 import os
 import pathlib
+import re
 import zipfile
 
 from wholecount import copy
@@ -110,19 +111,27 @@ def encode_xlsx(columns, rows, notes=(), clock_time=None):
     wb.properties.modified = when.replace(tzinfo=None)
     raw = io.BytesIO()
     wb.save(raw)
-    return _fixed_zip(raw.getvalue())
+    return _fixed_zip(raw.getvalue(), when.replace(tzinfo=None))
 
 
-def _fixed_zip(data):
-    """Re-pack the workbook with fixed entry times, so equal inputs give equal bytes."""
+_MODIFIED = re.compile(rb"(<dcterms:modified[^>]*>)[^<]*(</dcterms:modified>)")
+
+
+def _fixed_zip(data, when):
+    """Re-pack the workbook with fixed entry times, so equal inputs give equal bytes. openpyxl's save stamps the current
+    time into docProps/core.xml as the modified time, so that is set back to `when` too."""
     src = zipfile.ZipFile(io.BytesIO(data))
     out = io.BytesIO()
+    stamp = when.strftime("%Y-%m-%dT%H:%M:%SZ").encode("ascii")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
         for info in src.infolist():
             zi = zipfile.ZipInfo(info.filename, FIXED_ZIP_TIME)
             zi.compress_type = zipfile.ZIP_DEFLATED
             zi.external_attr = info.external_attr
-            dst.writestr(zi, src.read(info.filename))
+            body = src.read(info.filename)
+            if info.filename == "docProps/core.xml":
+                body = _MODIFIED.sub(lambda m: m.group(1) + stamp + m.group(2), body)
+            dst.writestr(zi, body)
     return out.getvalue()
 
 
