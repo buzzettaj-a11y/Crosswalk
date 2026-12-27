@@ -64,3 +64,10 @@ def test_the_sign_tool_command_quotes_with_inno_escape():
     for line in lines:
         cmd = line.split('"', 1)[1]
         assert "`$q" in cmd and '`"' not in cmd, line
+
+
+def test_the_certificate_copy_never_overwrites_itself():
+    """make_cert.ps1 -Ci already writes the .cer into Output; the step copies it only when it isn't there, or Copy-Item
+    refuses to overwrite a file with itself (the second Windows run)."""
+    line = next(x for x in WF.splitlines() if "Copy-Item $cer Output" in x)
+    assert "Test-Path" in line

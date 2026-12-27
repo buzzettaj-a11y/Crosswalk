@@ -87,7 +87,7 @@ jobs:
           $setup = Get-ChildItem Output\Wholecount-Setup-*.exe | Select-Object -First 1
           .\tools\sign.ps1 -Path $setup.FullName -Thumbprint $thumb
           (Get-FileHash $setup.FullName -Algorithm SHA256).Hash | Out-File "$($setup.FullName).sha256" -Encoding ascii
-          Copy-Item $cer Output\
+          if (-not (Test-Path (Join-Path Output (Split-Path $cer -Leaf)))) { Copy-Item $cer Output\ }   # make_cert -Ci may have put it there
 
       - name: Windows tests
         run: python -m pytest tests_windows -m windows -rs --junitxml=out\junit.xml
