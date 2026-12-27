@@ -91,8 +91,11 @@ def system_names(session, load):
 
 
 def _works(session, load, tables, file_of, sink):
+    from wholecount.engine.geo.zipresolve import zip_resolver
+
     systems = system_names(session, load)
     schema = session.schema()
+    resolver = zip_resolver(session.backend)
     works = []
     for t in tables:
         if not t.included:
@@ -101,7 +104,7 @@ def _works(session, load, tables, file_of, sink):
             raise Cancelled()
         name, idx = file_of[t.key]
         w = pl.TableWork(t, systems[t.letter], name)
-        pl.prepare(w, schema, session.setup.get("steps", (name, idx)))
+        pl.prepare(w, schema, session.setup.get("steps", (name, idx)), resolver)
         overrides = tuple((f, c) for (fn, i, f), c in session.setup.items("mappings") if (fn, i) == (name, idx))
         pl.map_table(w, schema, overrides)
         defaults = tuple(SourceDefault(t.key, f, v) for (fn, i, f), v in session.setup.items("defaults") if (fn, i) == (name, idx))

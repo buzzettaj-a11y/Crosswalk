@@ -43,11 +43,12 @@ class TableWork:
 
 # Steps 3 to 5: tidy up, map, standardize
 
-def prepare(work, schema, steps=None):
-    """Step 2b (P-PREP): the proposed steps, or the set-up's steps for this table."""
+def prepare(work, schema, steps=None, resolver=None):
+    """Step 2b (P-PREP): the proposed steps, or the set-up's steps for this table. resolver answers the Calculate the ZIP
+    step, from the backend Process places addresses with (M11 question 1)."""
     t = work.table
     chosen = propose_steps(t, auto_map(schema, profile_columns(t), t.key)) if steps is None else steps
-    work.prepared = apply_steps(t, chosen)
+    work.prepared = apply_steps(t, chosen, resolver)
     return work
 
 

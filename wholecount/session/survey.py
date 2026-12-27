@@ -208,9 +208,10 @@ def survey(session, sink=None):
 
 def preview_step(session, table_key, step):
     """M03's apply_steps with only this step on this table: its counts and amber reason, for the dry-run sentence."""
+    from wholecount.engine.geo.zipresolve import zip_resolver
     from wholecount.engine.prepare.steps import apply_steps
 
     sv = survey(session)
     w = sv.work(table_key)
-    prepared = apply_steps(w.table, [dataclasses.replace(step, removed=False)])
+    prepared = apply_steps(w.table, [dataclasses.replace(step, removed=False)], zip_resolver(session.backend))
     return prepared.results[0] if prepared.results else None
