@@ -345,9 +345,16 @@ def recompute_from(session, node=None):
 
 def fast_path(session, sink=None):
     """Stop at Programs while a proposal is open, block on an unmapped required field, else run. No code of its own."""
+    from wholecount.engine.defaults import SourceDefault
+
     results = run(session, sink)
+    _, file_of = _tables(session, results.load)
+    defaults = tuple(SourceDefault(k, f, v) for (fn, i, f), v in session.setup.items("defaults")
+                     for k, nm in file_of.items() if nm == (fn, i))
     for w in results.works:
-        for b in process_blocks(session.schema(), {w.table.key: w.mapping}):
+        # The same check Match your columns runs, column profiles included, so an SSN-shaped Client ID blocks here too
+        # (M11 question 2).
+        for b in process_blocks(session.schema(), {w.table.key: w.mapping}, defaults, {w.table.key: tuple(w.profiles)}):
             raise Blocked(b.table_key, b.field)
     gate = fast_path_gate(results.program_map)
     if isinstance(gate, StopAtPrograms):
