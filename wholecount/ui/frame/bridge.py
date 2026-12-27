@@ -9,6 +9,8 @@ from wholecount.ui.frame.view import FrameView, build_view
 from wholecount.session.commands import JobCommand
 from wholecount.ui.jobs.runner import JobRunner
 
+DECISION_JOB_ROWS = 2000
+
 
 class SessionBridge(QObject):
     changed = Signal()
@@ -30,6 +32,10 @@ class SessionBridge(QObject):
         self.secret_store = None          # M13: where a restored secret is saved (the app sets it)
         self.prefs_store = None           # M13: prefs.json, for the matching lines
         self.dpapi = None                 # M13: (protect, unprotect) for the calibration files; None means DPAPI itself
+        # M15: a decision on a batch of at least this many rows runs in the background (Joe's answer to M15 Q1). Below it a
+        # decision takes well under a second, so it stays immediate.
+        self.decision_job_rows = DECISION_JOB_ROWS
+        self.job_starter = None           # the window's start_job, which also draws the progress; None outside a window
 
     def view(self):
         if self.session is None:
@@ -46,10 +52,37 @@ class SessionBridge(QObject):
             self.stale_changed.emit(v.stale)
         self.changed.emit()
 
+    def _in_background(self, command):
+        from wholecount.session.commands import ApplyCorrections, _DecisionCommand
+
+        r = self.session.results if self.session is not None else None
+        return (isinstance(command, _DecisionCommand) and not isinstance(command, ApplyCorrections) and r is not None
+                and not self.session.stale and not self.runner.running and r.counts.received >= self.decision_job_rows)
+
+    def _dispatch_in_background(self, command):
+        """Check and apply the decision on a copy now, so a refusal shows at once, then work it out on the worker."""
+        from wholecount.session.commands import CommandResult, Refused
+        from wholecount.session.reviewer import BadReviewerName, BulkAcceptRefused
+        from wholecount.session.runner import decision_shadow
+        from wholecount.ui.jobs.actions import DecisionJob
+
+        self.dispatched.append(command)
+        shadow = decision_shadow(self.session)
+        try:
+            result = command.apply(shadow)
+        except (Refused, BadReviewerName, BulkAcceptRefused) as exc:
+            self.last_refusal = exc.code
+            self.refused.emit(exc.code)
+            return CommandResult(ok=False)
+        (self.job_starter or self.start_job)(DecisionJob(self.session, command, shadow, result))
+        return result
+
     def dispatch(self, command):
         from wholecount.session.commands import CommandResult, Refused
         from wholecount.session.reviewer import BadReviewerName, BulkAcceptRefused
 
+        if self._in_background(command):
+            return self._dispatch_in_background(command)
         self.dispatched.append(command)
         try:
             result = self.session.history.execute(command)
@@ -93,6 +126,8 @@ class SessionBridge(QObject):
             self.session.history.execute(JobCommand(job, result))
         else:
             job.apply(self.session, result)
+        if getattr(job, "action_id", "") == "decide":
+            self._after_command(job.command)
 
     # What the stage bodies read (M11). All of it comes from the session's survey.
 

@@ -80,6 +80,7 @@ class MainWindow(QMainWindow):
         self.ask_text = self._ask_text
         self._after_job = None
         self.model = None
+        bridge.job_starter = self.start_job     # M15: a background decision starts the way any stage's job does
         self.current = "sources"
         self.compact = None
         self.closing_confirmed = False

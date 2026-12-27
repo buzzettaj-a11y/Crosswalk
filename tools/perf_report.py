@@ -65,6 +65,10 @@ def render(values, backend, baseline=None):
     for k in ("rows", "files"):
         if k in values:
             lines.append(f"{k}: {values[k]}")
+    budgeted = {label for row in table for label in [row[1]]}
+    extra = sorted(k for k in values if k not in budgeted and k not in ("rows", "files"))
+    for k in extra:
+        lines.append(f"{k}: {values[k]} (no budget row; a decision on a large batch runs as a background job)")
     if baseline is not None:
         over = alarms(values, baseline)
         lines.append("")

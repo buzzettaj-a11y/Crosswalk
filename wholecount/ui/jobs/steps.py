@@ -53,6 +53,8 @@ ACTIONS = {
     "corrections": (("corr_read", 1), ("corr_check", 1), ("reapply", 1)),
     "calibrate": (("people", 1), ("draw", 1)),
     "backup": (("protect", 1),),
+    # M15: a decision on a large batch re-runs from the decisions on, in the background (Joe's answer to M15 Q1).
+    "decide": (("reapply", 1), ("people", 1), ("count_balance", 1)),
 }
 
 

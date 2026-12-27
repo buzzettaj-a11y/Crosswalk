@@ -364,6 +364,20 @@ def fast_path(session, sink=None):
     return results
 
 
+def decision_shadow(session):
+    """A copy of the session that a decision can be applied to without touching the real one: its own decision list and
+    correction texts, everything else shared and only read. Used to check a decision at once and work it out in the
+    background (M15)."""
+    import copy as _copy
+
+    from wholecount.session import decisions as dmod
+
+    shadow = _copy.copy(session)
+    shadow.decisions = dmod.DecisionStore(session.decisions.snapshot())
+    shadow.correction_texts = dict(session.correction_texts)
+    return shadow
+
+
 def preview_counts(session, program_decisions):
     """Counts with extra program decisions, on a copy: no decision, stale flag or undo entry changes (A-07)."""
     import copy as _copy

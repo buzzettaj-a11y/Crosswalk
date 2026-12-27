@@ -277,3 +277,44 @@ class CalibrateJob:
 
     def apply(self, session, cal):
         self.on_done(cal)
+
+
+class DecisionJob:
+    """A decision on a large batch (M15, Joe's answer to Q1). The decision was already checked and applied to a copy of
+    the session on the main thread, so a refusal showed at once. The worker re-runs the copy from the decisions on, and
+    apply puts the copy's decisions and those Results into the session as one command, so one Undo takes it back. Not
+    wrapped in a JobCommand: the decision itself goes on the undo stack."""
+
+    action_id = "decide"
+    undoable = False
+
+    def __init__(self, session, command, shadow, result):
+        from wholecount.ui.jobs.steps import steps_of
+
+        self.steps = steps_of("decide")
+        self.session, self.command, self.shadow, self.result = session, command, shadow, result
+
+    def run(self, sink):
+        from wholecount.session.progress import ProgressMessage, Step, Unit
+        from wholecount.session.runner import run
+
+        n = len(self.shadow.decisions)
+        sink.begin(Step.REAPPLYING_DECISIONS, n, Unit.DECISIONS)
+        sink.end(ProgressMessage("progress.found.demo", {"n": n}))
+        if sink.cancelled():
+            return None
+        sink.begin(Step.MATCHING_PEOPLE, 1, Unit.ROWS)
+        results = run(self.shadow, None, reuse=True)        # its steps report through this job's own lines
+        sink.end(ProgressMessage("progress.found.demo", {"n": len(results.rows)}))
+        sink.begin(Step.COUNTING_AND_BALANCING, 1, Unit.CHECKS)
+        sink.end(ProgressMessage("progress.found.demo", {"n": 1}))
+        return results
+
+    def apply(self, session, results):
+        shadow = self.shadow
+
+        def install(s):
+            s.decisions = shadow.decisions
+            s.correction_texts = shadow.correction_texts
+            return self.result
+        session.history.execute(self.command, precomputed=results, install=install)

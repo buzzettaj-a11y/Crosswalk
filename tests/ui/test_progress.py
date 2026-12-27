@@ -25,7 +25,7 @@ def test_step_lists_are_data_on_the_one_enum():
     assert {s.step for s in STEPS.values()} == set(Step)
     assert [s.short for s in steps_of("process")] == ["read", "tidy", "check", "place", "copies", "people", "count_balance"]
     assert set(ACTIONS) == {"add_files", "process", "preview", "look_up", "download", "resume", "corrections", "calibrate",
-                            "backup"}
+                            "backup", "decide"}
     for a in ACTIONS:
         assert abs(sum(weights(a)) - 1.0) < 1e-9
     assert round(weights("process")[3] * 30.5, 1) == 18.6

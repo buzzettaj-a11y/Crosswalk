@@ -1210,6 +1210,8 @@ text = "Corrections"
 text = "Measuring matching"
 [action.backup]
 text = "Backup"
+[action.decide]
+text = "Applying your decision"
 
 [progress.demo]
 text = "Working through {n} rows"

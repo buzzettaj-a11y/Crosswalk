@@ -1,6 +1,7 @@
 # SPEC 15 performance budgets, as numbers. Measured on Joe's Windows machine with Geosupport at the M15 review. Linux CI
 # tracks the same numbers on the fake geocoder as a regression alarm, never as pass or fail.
-# Each row names the measured label(s) it covers. Milliseconds unless the row says MB.
+# Each row names the measured label(s) it covers. Milliseconds unless the row says MB. decision_ms has no row: on a
+# large batch a decision runs as a background job (Joe's answer to M15 Q1), so the report lists it on its own.
 
 [start_to_first_screen]
 budget = 3000
@@ -20,7 +21,7 @@ geosupport_only = true
 
 [click_redraw]
 budget = 200
-measured = ["redraw_max_ms", "decision_ms"]
+measured = ["redraw_max_ms"]
 what = "Any click that doesn't start a job, to redraw"
 
 [preview]

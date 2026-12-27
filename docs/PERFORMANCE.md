@@ -32,8 +32,8 @@ The cloud session, 2026-10-31, with the set from `--seed 20261030 --rows 19000 -
 | --- | --- | --- | --- |
 | Add 15 files, 19,000 rows | 10,000 ms | 3,135 ms | ok |
 | Process 19,000 rows | 90,000 ms | 31,573 ms | not accepted (fake geocoder) |
-| Slowest stage switch | 200 ms | 3,534 ms | over |
-| One decision | 200 ms | 9,141 ms | over |
+| Slowest stage switch | 200 ms | 3,534 ms | over, accepted by Joe |
+| One decision, start to finish | none: runs as a background job | 9,141 ms | the window stays responsive |
 | Preview the counts | 10,000 ms | 8,653 ms | ok |
 | Download all output files | 10,000 ms | 3,155 ms | ok |
 | Peak memory | 1,536 MB | 411 MB | ok |
@@ -46,14 +46,14 @@ The first full run had three rows over. Four local fixes, each with a test that 
 - **Download, 12.5 s.** The same one-pass confidence brought it to 3.2 s.
 - **One decision, about 33 s.** A decision re-ran tidying, matching, standardizing, placing and the copy search, which no decision changes. A run after a decision now reuses them, and the name helpers keep recent answers in memory. That brought it to about 9 s.
 
-## Still over
+## Still over, and Joe's answers
 
-- **One decision: 9.1 s against 200 ms.** Each decision re-runs identity, programs and the counts over the whole batch, on the main thread, so the window waits. The five slowest functions in the profile of one decision on 19,000 rows (`cProfile`, cumulative):
+- **One decision takes about 9 s to finish.** Each decision re-runs identity, programs and the counts over the whole batch. Joe chose to run it as a background job: on a batch of 2,000 rows or more, the decision is checked at once, then worked out on the worker with a progress line, like Process. The window stays responsive, and one Undo takes it back. Smaller batches decide at once. The five slowest functions in the profile of one decision on 19,000 rows (`cProfile`, cumulative):
   1. `wholecount.engine.identity.resolve`, 8.2 s, 3.2 s of it in its own loop
   2. `wholecount.engine.pipeline.copy_row`, 2.3 s over 38,000 calls
   3. `wholecount.engine.identity.score_pair`, 2.1 s over 67,600 calls
   4. `wholecount.engine.pipeline.person_row`, 1.3 s
   5. `wholecount.engine.addresskey.address_key`, 1.0 s
 
-  Getting under 200 ms needs identity to rerun only the people a decision touches, or the decision to run as a job with its own progress. Both change how decisions flow, so neither is done here.
-- **Slowest stage switch: 3.5 s against 200 ms.** It's the Download stage, which builds the export plan once per change so it can show each file's rows. The other eight stages draw in 0.1 to 0.7 s on 19,000 rows.
+  Re-running only the people a decision touches would make it faster, but Joe chose the job, which keeps the engine as it is.
+- **Slowest stage switch: 3.5 s against 200 ms.** It's the Download stage, which builds the export plan once per change so it can show each file's rows. The other eight stages draw in 0.1 to 0.7 s on 19,000 rows. Joe accepted the wait, because the row counts come from the same code that writes the files.
