@@ -1,9 +1,10 @@
-# Windows build, install and test (M14 section 7, SPEC 13.6). Joe chose to run this job only by hand (workflow_dispatch),
-# because the hosted Windows runner downloads its tools from the internet. Start it from Actions, windows, Run workflow.
-# The Linux job in ci.yml runs on every push. No secrets: CI signs with a one-day certificate made in the run.
+# Windows build, install and test (M14 section 7, SPEC 13.6). Joe chose in M15 to run it on every pull request, and it
+# can still be started by hand from Actions, windows, Run workflow. The Linux job in ci.yml runs on every push.
+# No secrets: CI signs with a one-day certificate made in the run.
 name: windows
 
 on:
+  pull_request:
   workflow_dispatch:
 
 permissions:

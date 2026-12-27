@@ -22,7 +22,7 @@ make run
 
 - `make bundle` builds the one-folder app with PyInstaller into `dist/Wholecount/` and checks it with `tools/check_bundle.py`. It installs nothing; install `requirements-build.lock` the same way first.
 - On Windows, `tools\release.ps1` builds, signs the exe, compiles the installer with Inno Setup and signs it. `docs/SIGNING.md` covers the certificate.
-- The Windows workflow (`.github/workflows/windows.yml`) builds, installs, tests and uninstalls on a GitHub runner. It is started by hand from Actions.
+- The Windows workflow (`.github/workflows/windows.yml`) builds, installs, tests and uninstalls on a GitHub runner. It runs on every pull request, and can also be started by hand from Actions.
 
 ## Tests
 

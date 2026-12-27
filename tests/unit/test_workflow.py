@@ -1,4 +1,4 @@
-"""The Windows workflow (M14 section 7). Joe chose to start it by hand only, so its trigger is workflow_dispatch alone."""
+"""The Windows workflow (M14 section 7). Joe chose in M15 to run it on every pull request, and it can still be started by hand."""
 import re
 
 from tests.conftest import ROOT
@@ -7,10 +7,10 @@ WF = (ROOT / ".github" / "workflows" / "windows.yml").read_text(encoding="utf-8"
 CI = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
 
-def test_runs_on_windows_by_hand_with_read_only_permissions():
+def test_runs_on_windows_for_every_pull_request_with_read_only_permissions():
     assert "runs-on: windows-latest" in WF
     on = re.search(r"^on:\n((?:  .*\n)+)", WF, re.M).group(1)
-    assert on.strip() == "workflow_dispatch:"
+    assert [line.strip() for line in on.splitlines()] == ["pull_request:", "workflow_dispatch:"]
     assert re.search(r"^permissions:\n  contents: read$", WF, re.M)
     assert "timeout-minutes: 45" in WF
 
