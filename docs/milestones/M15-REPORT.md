@@ -1,5 +1,32 @@
 # M15 report
 
+## Joe's answers
+
+Recorded from the chat on 2026-12-27. Work marked **to do** isn't on this branch yet.
+
+| Question | Answer | What it means |
+| --- | --- | --- |
+| M15 Q1, a decision takes about 9 s | Run it as a job | **To do.** A decision runs in the background with a progress line, the way Process does. |
+| M15 Q2, the Download stage takes 3.5 s to draw | Accept the wait | Nothing changes. `docs/PERFORMANCE.md` keeps the row as over budget, accepted. |
+| M15 Q3, letters follow add order | Keep add order | SPEC 4.3 stands. The determinism test stays as written. |
+| M15 Q4 and M09 Q1, seven or eight practice files | Eight is right | The code stays. The spec's note and Windows check 3 read eight. |
+| M14 Q1, publisher name | Keep Joe Buzzetta | Nothing changes. |
+| M14 Q2, per-machine install | Per-machine only | Nothing changes. |
+| M14 Q3, the Windows job | On every pull request | **To do.** `windows.yml` gains a `pull_request` trigger beside `workflow_dispatch`. |
+| M13 Q10, batch ID | From file contents | Nothing changes. |
+| M12 Q1, Download settings and staleness | Keep the change | Nothing changes. |
+| M12 Q9, per-file bars during Download | Steps are enough | Nothing changes. |
+| M12 Q15, the top bar in a practice run | Say practice places them | **To do.** With example data loaded, the top bar reads the sample-file line. |
+| M11 Q1, Calculate the ZIP has no lookup | Fix it | **To do.** The step gets the same lookup Process uses. |
+| M11 Q2, the fast path misses an SSN-shaped Client ID | Fix it | **To do.** The fast path runs the same column check as Match your columns. |
+| M11 Q3, date order only for Date_of_Birth | Every date field | **To do.** Each date field uses its own answer from Match your columns. |
+| M07 Q1, case-only program names | Keep asking | Nothing changes. |
+| M05 Q1, the Geosupport release | Keep the folder name | Nothing changes. |
+| M05 Q2, district files | Joe downloads them | Joe saves the three GeoJSON files into `tools/data/districts/`, then `tools/make_district_files.py` builds them. |
+| M04 Q1, NJ or CT beside an NYC ZIP | Follow the spec | Nothing changes. |
+| M03 Q1, the ZIP table's source | Accept the copy | Nothing changes. |
+| M00 Q1, opening files on a network share | Keep refusing | Nothing changes. |
+
 ## Questions for Joe
 
 New in M15:
