@@ -72,7 +72,7 @@ make run
 
 The research's other open risks, in plain words:
 
-- **Native code is outside the audit hook.** Qt, libxml2 and the Geosupport DLL could make calls Python never sees. Nothing documented says they do, and nothing says they never do.
+- **Native code is outside the audit hook.** Qt, libxml2, OpenSSL's libcrypto and the Geosupport DLL could make calls Python never sees. Nothing documented says they do, and nothing says they never do. libcrypto ships only because the key backup's scrypt needs it; OpenSSL's network half (`_ssl` and libssl) is left out of the build.
 - **Geosupport's own behavior is unknown until its import table has been read.** That check (`tests_windows/test_geosupport_imports.py`) runs on a computer with Geosupport installed and hasn't run yet.
 - **Hash pins prove the same bytes as before, not safe bytes.** The build tools are pinned too, and the bundle scan runs again on every version bump.
 - **A list of AI package names can never be complete.** The exact list of allowed packages is the real control. "No AI" describes the shipped program, and says nothing about how its code was written.

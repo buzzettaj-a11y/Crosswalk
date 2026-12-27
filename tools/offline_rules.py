@@ -67,8 +67,11 @@ WINDOWS_ONLY_FORBIDDEN_FILE_NAME_PARTS = ("Qt6Network", "Qt6Qml", "Qt6Quick")
 # Anything else that does, for example Qt6Network.dll, _socket.pyd, _ssl.pyd or winhttp users, fails the build.
 # Measured on the Windows wheels and the conda-forge Windows build of CPython 3.12 (not the python.org installer): python312.dll and select.pyd import ws2_32; Qt6Core.dll imports ws2_32, mpr and netapi32;
 # lxml's etree and objectify extensions embed libxml2 and import ws2_32. Add the Geosupport DLL here only after reading its import table.
+# libcrypto-3.dll (OpenSSL, under _hashlib) imports ws2_32 for its socket code; the first Windows build found it. It stays
+# because hashlib.scrypt, which the key backup uses, exists only with OpenSSL. _ssl and libssl stay out. Joe approved, M15.
 PE_NETWORK_IMPORT_ALLOWLIST = frozenset({
     "python312.dll", "select.pyd", "qt6core.dll", "etree.cp312-win_amd64.pyd", "objectify.cp312-win_amd64.pyd",
+    "libcrypto-3.dll",
 })
 MODEL_FILE_SUFFIXES = (".onnx", ".gguf", ".ggml", ".safetensors", ".pt", ".pth", ".h5", ".hdf5", ".tflite", ".pb", ".mlmodel", ".mar", ".llamafile", ".keras", ".joblib", ".pkl", ".pickle")
 # A .bin file over this size is treated as a possible model file (SPEC 12.2).
