@@ -2,24 +2,24 @@
 
 ## Joe's answers
 
-Recorded from the chat on 2026-12-27. Work marked **to do** isn't on this branch yet.
+Recorded from the chat on 2026-12-27. The six that needed code are done on this branch, each with its test.
 
 | Question | Answer | What it means |
 | --- | --- | --- |
-| M15 Q1, a decision takes about 9 s | Run it as a job | **To do.** A decision runs in the background with a progress line, the way Process does. |
+| M15 Q1, a decision takes about 9 s | Run it as a job | Done. On a batch of 2,000 rows or more, a decision is checked at once and worked out in the background with a progress line, like Process. One Undo takes it back. Smaller batches decide at once. `tests/ui/test_decision_job.py`. |
 | M15 Q2, the Download stage takes 3.5 s to draw | Accept the wait | Nothing changes. `docs/PERFORMANCE.md` keeps the row as over budget, accepted. |
 | M15 Q3, letters follow add order | Keep add order | SPEC 4.3 stands. The determinism test stays as written. |
 | M15 Q4 and M09 Q1, seven or eight practice files | Eight is right | The code stays. The spec's note and Windows check 3 read eight. |
 | M14 Q1, publisher name | Keep Joe Buzzetta | Nothing changes. |
 | M14 Q2, per-machine install | Per-machine only | Nothing changes. |
-| M14 Q3, the Windows job | On every pull request | **To do.** `windows.yml` gains a `pull_request` trigger beside `workflow_dispatch`. |
+| M14 Q3, the Windows job | On every pull request | Done. `windows.yml` runs on every pull request and can still be started by hand. `tests/unit/test_workflow.py`. |
 | M13 Q10, batch ID | From file contents | Nothing changes. |
 | M12 Q1, Download settings and staleness | Keep the change | Nothing changes. |
 | M12 Q9, per-file bars during Download | Steps are enough | Nothing changes. |
-| M12 Q15, the top bar in a practice run | Say practice places them | **To do.** With example data loaded, the top bar reads the sample-file line. |
-| M11 Q1, Calculate the ZIP has no lookup | Fix it | **To do.** The step gets the same lookup Process uses. |
-| M11 Q2, the fast path misses an SSN-shaped Client ID | Fix it | **To do.** The fast path runs the same column check as Match your columns. |
-| M11 Q3, date order only for Date_of_Birth | Every date field | **To do.** Each date field uses its own answer from Match your columns. |
+| M12 Q15, the top bar in a practice run | Say practice places them | Done. `tests/ui/test_topbar_practice.py`. |
+| M11 Q1, Calculate the ZIP has no lookup | Fix it | Done. The step asks the session's backend, exact High matches only, in Process and in the Tidy up dry run. `tests/unit/test_calc_zip_in_process.py`. |
+| M11 Q2, the fast path misses an SSN-shaped Client ID | Fix it | Done. `tests/unit/test_fast_path_ssn.py`. |
+| M11 Q3, date order only for Date_of_Birth | Every date field | Done. `tests/unit/test_date_order_every_field.py`. |
 | M07 Q1, case-only program names | Keep asking | Nothing changes. |
 | M05 Q1, the Geosupport release | Keep the folder name | Nothing changes. |
 | M05 Q2, district files | Joe downloads them | Joe saves the three GeoJSON files into `tools/data/districts/`, then `tools/make_district_files.py` builds them. |
@@ -80,8 +80,8 @@ Linux, fake geocoder, 19,000 rows in 15 files. Your Windows numbers go in `docs/
 | Start to first screen | 3,000 ms | needs Windows | not measured |
 | Add 15 files | 10,000 ms | 3,135 ms | ok |
 | Process | 90,000 ms | 31,573 ms | not accepted (fake geocoder) |
-| Slowest stage switch | 200 ms | 3,534 ms | over |
-| One decision | 200 ms | 9,141 ms | over |
+| Slowest stage switch | 200 ms | 3,534 ms | over, accepted |
+| One decision, start to finish | none: a background job | 9,141 ms | the window stays responsive |
 | Preview the counts | 10,000 ms | 8,653 ms | ok |
 | Download | 10,000 ms | 3,155 ms | ok |
 | Peak memory | 1,536 MB | 411 MB | ok |
@@ -136,7 +136,7 @@ Audit IDs closed: A-25, `tests/audit/test_A25_doc_refs.py`.
 
 - [x] `make test`, `make offline`, `make copy` and `make docs-check` are green on Linux. **The Windows workflow hasn't run** (M14 question 4), so "green with no unexpected skips" on Windows is open.
 - [x] Both routes give the same exports as section 4 states, and the independent pandas check agrees with Results.
-- [ ] The 19,000-row set runs on the fake geocoder in CI inside the alarm: yes, once CI runs the new job. `make perf` on your machine with Geosupport is open, and two budgets are over on Linux (questions 1 and 2).
+- [ ] The 19,000-row set runs on the fake geocoder in CI inside the alarm: yes, once CI runs the new job. `make perf` on your machine with Geosupport is open, and the two over-budget items are answered.
 - [x] `tests/audit/INDEX.md` has no High or Medium row that isn't `done`: High 44, Medium 40, Low 17, all done. `tests/HARD_RULES.md` has sixteen `done` rows.
 - [x] `README.md`, `docs/USER_GUIDE.md` and `docs/REFERENCE_DATA.md` exist, the README has the SPEC 12.5 sentences, and A-25 has a passing test and a `done` line.
 - [x] `make screens` is committed under `docs/milestones/screens/M15/`, and `docs/guide/img/` is regenerated.
@@ -165,5 +165,5 @@ Copied from the milestone. Use the installer from the pull request's workflow ru
 
 - Your Windows numbers in `docs/PERFORMANCE.md`, which need your machine with Geosupport.
 - The Windows workflow run and the Sandbox check, which need you to start them.
-- The two budgets that are over on Linux (questions 1 and 2).
+- Nothing else: the two over-budget items are answered (a decision runs as a job; the Download stage's wait is accepted).
 - The NYC page details in `docs/REFERENCE_DATA.md` (question 5).
