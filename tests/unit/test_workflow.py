@@ -48,3 +48,19 @@ def test_no_plain_run_value_holds_a_colon_and_space():
 def test_negative_control_for_the_colon_check():
     assert plain_runs_with_a_colon("      - run: pip install --only-binary=:all: -r x\n") == [1]
     assert plain_runs_with_a_colon("        run: >\n          pip install --only-binary=:all: -r x\n") == []
+
+
+def sign_lines(text):
+    """The sign-tool command lines handed to Inno Setup: the $sign string in the workflow, the -SignTool one in release."""
+    return [line for line in text.splitlines() if "pwsh -NoProfile -File" in line]
+
+
+def test_the_sign_tool_command_quotes_with_inno_escape():
+    """The first Windows run failed because plain quotes inside /S arrive at Inno Setup as backslashes. Inno's own
+    escape for a quote in a sign-tool command is $q, written `$q in a PowerShell string."""
+    release = (ROOT / "tools" / "release.ps1").read_text(encoding="utf-8")
+    lines = sign_lines(WF) + sign_lines(release)
+    assert len(lines) == 2
+    for line in lines:
+        cmd = line.split('"', 1)[1]
+        assert "`$q" in cmd and '`"' not in cmd, line

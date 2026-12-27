@@ -79,7 +79,8 @@ jobs:
           Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
           Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
           .\tools\sign.ps1 -Path dist\Wholecount\Wholecount.exe -Thumbprint $thumb
-          $sign = "pwsh -NoProfile -File `"$((Resolve-Path tools\sign.ps1).Path)`" -Thumbprint $thumb -Path `$f"
+          # Inno Setup reads $q as a quote inside a sign-tool command; plain quotes arrive as backslashes.
+          $sign = "pwsh -NoProfile -File `$q$((Resolve-Path tools\sign.ps1).Path)`$q -Thumbprint $thumb -Path `$f"
           $version = python -c "from wholecount.brand import VERSION; print(VERSION)"
           & $env:ISCC "/DAppVersion=$version" "/DSignIt" "/Swholecountsign=$sign" installer\wholecount.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
