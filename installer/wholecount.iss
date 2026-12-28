@@ -162,7 +162,13 @@ begin
   Size := 1024;
   Path := StringOfChar(' ', Size);
   if QueryFullProcessImageNameW(Process, 0, Path, Size) then
-    Result := CompareText(Copy(Path, 1, Size), ExpandConstant('{app}\Wholecount.exe')) = 0;
+  begin
+    Path := Copy(Path, 1, Size);
+    Result := CompareText(Path, ExpandConstant('{app}\Wholecount.exe')) = 0;
+    Log('Uninstall: a Wholecount window belongs to ' + Path);
+  end
+  else
+    Log('Uninstall: could not read the program path of a Wholecount window');
   CloseHandle(Process);
 end;
 
@@ -188,8 +194,12 @@ procedure CloseOurWholecount();
 var
   Waited: Integer;
 begin
+  Log('Uninstall: looking for a running Wholecount');
   if OurWindowCount(True) = 0 then
+  begin
+    Log('Uninstall: no Wholecount window from this install');
     exit;
+  end;
   Log('Uninstall: asked Wholecount to close');
   Waited := 0;
   while (OurWindowCount(False) > 0) and (Waited < 15000) do

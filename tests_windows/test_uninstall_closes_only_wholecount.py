@@ -20,6 +20,8 @@ def test_uninstall_leaves_an_unrelated_process(tmp_path):
     app = subprocess.Popen([str(target / "Wholecount.exe")])
     try:
         time.sleep(5)
+        from _ps import ps
+        _, seen, _ = ps(f"Get-Process -Id {app.pid} | Select-Object MainWindowTitle, MainWindowHandle, Path | Format-List")
         log = tmp_path / "uninstall.log"
         subprocess.run([str(target / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/LOG={log}"],
                        check=True, timeout=600)
@@ -27,7 +29,7 @@ def test_uninstall_leaves_an_unrelated_process(tmp_path):
         while app.poll() is None and time.monotonic() < deadline:
             time.sleep(0.5)
         text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else "(no uninstall log)"
-        assert app.poll() is not None, "Wholecount is still open. Uninstall log:\n" + text
+        assert app.poll() is not None, f"Wholecount is still open. The app before uninstall:\n{seen}\nUninstall log:\n{text}"
         assert "Uninstall: Wholecount closed" in text, text
         assert other.poll() is None
     finally:
