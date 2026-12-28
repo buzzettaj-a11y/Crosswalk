@@ -19,9 +19,16 @@ def test_uninstall_leaves_an_unrelated_process(tmp_path):
     other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
     app = subprocess.Popen([str(target / "Wholecount.exe")])
     try:
-        time.sleep(5)
+        # Wait for the window, the way a person has the app open. The bundled app took longer than 5 s to show it on the
+        # runner, and the uninstaller asks a window to close, so it had nothing to ask.
         from _ps import ps
-        _, seen, _ = ps(f"Get-Process -Id {app.pid} | Select-Object MainWindowTitle, MainWindowHandle, Path | Format-List")
+        deadline = time.monotonic() + 60
+        seen = ""
+        while time.monotonic() < deadline and app.poll() is None:
+            _, seen, _ = ps(f"(Get-Process -Id {app.pid}).MainWindowTitle")
+            if seen == "Wholecount":
+                break
+            time.sleep(1)
         log = tmp_path / "uninstall.log"
         subprocess.run([str(target / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/LOG={log}"],
                        check=True, timeout=600)
@@ -29,7 +36,7 @@ def test_uninstall_leaves_an_unrelated_process(tmp_path):
         while app.poll() is None and time.monotonic() < deadline:
             time.sleep(0.5)
         text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else "(no uninstall log)"
-        assert app.poll() is not None, f"Wholecount is still open. The app before uninstall:\n{seen}\nUninstall log:\n{text}"
+        assert app.poll() is not None, f"Wholecount is still open. Its window title before uninstall: {seen!r}\nUninstall log:\n{text}"
         assert "Uninstall: Wholecount closed" in text, text
         assert other.poll() is None
     finally:
