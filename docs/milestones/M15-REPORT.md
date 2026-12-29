@@ -164,6 +164,7 @@ Copied from the milestone. Use the installer from the pull request's workflow ru
 ## Not done
 
 - Your Windows numbers in `docs/PERFORMANCE.md`, which need your machine with Geosupport.
-- The Windows workflow run and the Sandbox check, which need you to start them.
-- Nothing else: the two over-budget items are answered (a decision runs as a job; the Download stage's wait is accepted).
+- The Sandbox check, which needs you to start it.
+- **The Windows job's last red test.** The Windows workflow now runs on every pull request, and 12 of its 13 tests pass, with the 2 Geosupport tests skipped. `tests_windows/test_uninstall_closes_only_wholecount.py` fails because the installed app never shows its window on GitHub's runner, even after 60 s, so the uninstaller has nothing to ask to close. The bundled self-check, which builds every stage offscreen, passes there. Joe chose to check on his PC first: if the window shows and uninstall closes it, the runner lacks a usable desktop, and that one test is marked as needing a desktop. If not, the start-up stall is a real bug to find.
+- The two over-budget items are answered (a decision runs as a job; the Download stage's wait is accepted).
 - The NYC page details in `docs/REFERENCE_DATA.md` (question 5).
