@@ -1,9 +1,10 @@
-# Windows build, install and test (M14 section 7, SPEC 13.6). Joe chose to run this job only by hand (workflow_dispatch),
-# because the hosted Windows runner downloads its tools from the internet. Start it from Actions, windows, Run workflow.
-# The Linux job in ci.yml runs on every push. No secrets: CI signs with a one-day certificate made in the run.
+# Windows build, install and test (M14 section 7, SPEC 13.6). Joe chose in M15 to run it on every pull request, and it
+# can still be started by hand from Actions, windows, Run workflow. The Linux job in ci.yml runs on every push.
+# No secrets: CI signs with a one-day certificate made in the run.
 name: windows
 
 on:
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -78,14 +79,15 @@ jobs:
           Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
           Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
           .\tools\sign.ps1 -Path dist\Wholecount\Wholecount.exe -Thumbprint $thumb
-          $sign = "pwsh -NoProfile -File `"$((Resolve-Path tools\sign.ps1).Path)`" -Thumbprint $thumb -Path `$f"
+          # Inno Setup reads $q as a quote inside a sign-tool command; plain quotes arrive as backslashes.
+          $sign = "pwsh -NoProfile -File `$q$((Resolve-Path tools\sign.ps1).Path)`$q -Thumbprint $thumb -Path `$f"
           $version = python -c "from wholecount.brand import VERSION; print(VERSION)"
           & $env:ISCC "/DAppVersion=$version" "/DSignIt" "/Swholecountsign=$sign" installer\wholecount.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
           $setup = Get-ChildItem Output\Wholecount-Setup-*.exe | Select-Object -First 1
           .\tools\sign.ps1 -Path $setup.FullName -Thumbprint $thumb
           (Get-FileHash $setup.FullName -Algorithm SHA256).Hash | Out-File "$($setup.FullName).sha256" -Encoding ascii
-          Copy-Item $cer Output\
+          if (-not (Test-Path (Join-Path Output (Split-Path $cer -Leaf)))) { Copy-Item $cer Output\ }   # make_cert -Ci may have put it there
 
       - name: Windows tests
         run: python -m pytest tests_windows -m windows -rs --junitxml=out\junit.xml

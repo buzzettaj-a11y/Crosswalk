@@ -11,7 +11,8 @@ if ($NoTimestamp) { $signFlags["NoTimestamp"] = $true }
 & tools\sign.ps1 -Path dist\Wholecount\Wholecount.exe @signFlags
 $self = (Resolve-Path tools\sign.ps1).Path
 $ts = if ($NoTimestamp) { " -NoTimestamp" } else { "" }
-& tools\build.ps1 -SignTool "pwsh -NoProfile -File `"$self`"$ts -Path `$f"
+# Inno Setup reads $q as a quote inside a sign-tool command; plain quotes arrive as backslashes.
+& tools\build.ps1 -SignTool "pwsh -NoProfile -File `$q$self`$q$ts -Path `$f"
 $installer = Get-ChildItem Output\Wholecount-Setup-*.exe | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 & tools\sign.ps1 -Path $installer.FullName @signFlags
 foreach ($f in @("dist\Wholecount\Wholecount.exe", $installer.FullName)) {

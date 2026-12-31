@@ -38,13 +38,15 @@ class History:
         self.session = session
         self.stack = []
 
-    def execute(self, cmd):
+    def execute(self, cmd, precomputed=None, install=None):
+        """Apply a command. A decision worked out in the background (M15) passes install, which puts the decisions it
+        made on a copy into the session, and precomputed, the Results of that copy, used when they still match."""
         s = self.session
         before = s.live_fingerprints()
-        result = cmd.apply(s)
+        result = install(s) if install is not None else cmd.apply(s)
         self.stack.append(cmd)
         s.log(cmd.audit_entry())
-        self._after(before, cmd)
+        self._after(before, cmd, precomputed)
         s.autosave()
         return result
 
@@ -63,13 +65,16 @@ class History:
         s.autosave()
         return cmd.label
 
-    def _after(self, before, cmd):
+    def _after(self, before, cmd, precomputed=None):
         from wholecount.session.runner import recompute_from
 
         s = self.session
         if s.results is None or isinstance(cmd, SetupChange):
             return
         live = s.live_fingerprints()
+        if precomputed is not None and precomputed.fingerprints == live:
+            s.remember(precomputed)
+            return
         changed = {n for n in staleness.NODES if live[n] != before[n]}
         first = staleness.earliest(changed | set(s.stale))
         # A set-up change still waiting for Process keeps everything after it stale; a decision doesn't run it quietly.

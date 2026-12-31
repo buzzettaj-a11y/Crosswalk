@@ -91,8 +91,11 @@ def system_names(session, load):
 
 
 def _works(session, load, tables, file_of, sink):
+    from wholecount.engine.geo.zipresolve import zip_resolver
+
     systems = system_names(session, load)
     schema = session.schema()
+    resolver = zip_resolver(session.backend)
     works = []
     for t in tables:
         if not t.included:
@@ -101,12 +104,12 @@ def _works(session, load, tables, file_of, sink):
             raise Cancelled()
         name, idx = file_of[t.key]
         w = pl.TableWork(t, systems[t.letter], name)
-        pl.prepare(w, schema, session.setup.get("steps", (name, idx)))
+        pl.prepare(w, schema, session.setup.get("steps", (name, idx)), resolver)
         overrides = tuple((f, c) for (fn, i, f), c in session.setup.items("mappings") if (fn, i) == (name, idx))
         pl.map_table(w, schema, overrides)
         defaults = tuple(SourceDefault(t.key, f, v) for (fn, i, f), v in session.setup.items("defaults") if (fn, i) == (name, idx))
-        setting = session.setup.get("date_orders", (name, idx, "Date_of_Birth"))
-        pl.standardize(w, schema, defaults, session.today(), setting)
+        settings = {k: session.setup.get("date_orders", (name, idx, k)) for k in pl.date_field_keys(schema)}
+        pl.standardize(w, schema, defaults, session.today(), settings)
         works.append(w)
     return works
 
@@ -127,12 +130,31 @@ def program_decision(d):
     return ProgramDecision(d.get("program_kind"), d.all("program"), d.get("label"), inherited=False)
 
 
-def run(session, sink=None):
+def _before_decisions(session, load, fps, sink, reuse):
+    """Steps 2 to 7: tables, tidy, match, standardize, place, fills and the copy search. None of them depends on a decision,
+    so a run after a decision reuses them, the way loading is reused. The key is the fingerprint of every node before
+    decisions, plus the backend, the district files and the load themselves. Process passes reuse=False and runs them all."""
+    key = (fps["copies"], session.backend, session.districts, load)
+    cached = getattr(session, "_before_cache", None)
+    if reuse and cached is not None and cached[0][0] == key[0] and all(a is b for a, b in zip(cached[0][1:], key[1:])):
+        tables, file_of, works, placement, fills, groups = cached[1]
+        return tables, file_of, works, dict(placement), fills, groups
+    tables, file_of = _tables(session, load)
+    works = _works(session, load, tables, file_of, sink)
+    rows = [r for w in works for r in w.rows]
+    options = GeoOptions(frozenset(session.setup.get("run_settings", "extra_fields", frozenset())))
+    placement = place_rows(rows, session.backend, session.districts, options, sink).results
+    fills = pl.fill_proposals(rows, session.backend)
+    groups, _ = pl.copies_step(works)
+    session._before_cache = (key, (tables, file_of, works, dict(placement), fills, groups))
+    return tables, file_of, works, placement, fills, groups
+
+
+def run(session, sink=None, reuse=False):
     sink = sink or NullSink()
     fps = session.live_fingerprints()
     load = _load(session, sink)
-    tables, file_of = _tables(session, load)
-    works = _works(session, load, tables, file_of, sink)
+    tables, file_of, works, placement, fills, groups = _before_decisions(session, load, fps, sink, reuse)
     rows = {r.record_key: r for w in works for r in w.rows}
     inputs = {i.record_key: (i, w) for w in works for i in w.inputs}
     system_of = {r.record_key: w.system for w in works for r in w.rows}
@@ -143,9 +165,6 @@ def run(session, sink=None):
     def place(rs, with_sink):
         return place_rows(rs, backend, session.districts, options, sink if with_sink else None).results
 
-    placement = place(list(rows.values()), True)
-    fills = pl.fill_proposals(rows.values(), backend)
-    groups, _ = pl.copies_step(works)
     same_id_rows = {m for g in groups if g.kind == "same_id_different" for m in g.members}
     outcomes = pl.base_outcomes(rows.values(), placement, same_id_rows)
 
@@ -312,23 +331,30 @@ def _crosswalk_read(session, backend, load, by_person, nla):
     return xw
 
 
-def process(session, sink=None):
+def process(session, sink=None, reuse=False):
     """Process: run and swap the results in. A cancel raises Cancelled and leaves the session as it was."""
-    results = run(session, sink)
+    results = run(session, sink, reuse)
     session.remember(results)
     return results
 
 
 def recompute_from(session, node=None):
-    """Re-run after a decision. Loading is cached by the sources fingerprint, so only later steps do real work."""
-    return process(session)
+    """Re-run after a decision. Loading and the steps before decisions are reused while their inputs are unchanged."""
+    return process(session, reuse=True)
 
 
 def fast_path(session, sink=None):
     """Stop at Programs while a proposal is open, block on an unmapped required field, else run. No code of its own."""
+    from wholecount.engine.defaults import SourceDefault
+
     results = run(session, sink)
+    _, file_of = _tables(session, results.load)
+    defaults = tuple(SourceDefault(k, f, v) for (fn, i, f), v in session.setup.items("defaults")
+                     for k, nm in file_of.items() if nm == (fn, i))
     for w in results.works:
-        for b in process_blocks(session.schema(), {w.table.key: w.mapping}):
+        # The same check Match your columns runs, column profiles included, so an SSN-shaped Client ID blocks here too
+        # (M11 question 2).
+        for b in process_blocks(session.schema(), {w.table.key: w.mapping}, defaults, {w.table.key: tuple(w.profiles)}):
             raise Blocked(b.table_key, b.field)
     gate = fast_path_gate(results.program_map)
     if isinstance(gate, StopAtPrograms):
@@ -336,6 +362,20 @@ def fast_path(session, sink=None):
         return gate
     session.remember(results)
     return results
+
+
+def decision_shadow(session):
+    """A copy of the session that a decision can be applied to without touching the real one: its own decision list and
+    correction texts, everything else shared and only read. Used to check a decision at once and work it out in the
+    background (M15)."""
+    import copy as _copy
+
+    from wholecount.session import decisions as dmod
+
+    shadow = _copy.copy(session)
+    shadow.decisions = dmod.DecisionStore(session.decisions.snapshot())
+    shadow.correction_texts = dict(session.correction_texts)
+    return shadow
 
 
 def preview_counts(session, program_decisions):
@@ -348,7 +388,7 @@ def preview_counts(session, program_decisions):
     shadow.decisions = dmod.DecisionStore(session.decisions.snapshot())
     shadow.results = session.results
     shadow.decisions.add(program_decisions)
-    return run(shadow).counts
+    return run(shadow, reuse=True).counts
 
 
 def causes_for(results):

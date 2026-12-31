@@ -17,3 +17,13 @@ def test_text_cells(tmp_path):
 def test_xlsx_is_byte_stable():
     a = encode_xlsx(["A"], [{"A": "1"}])
     assert a == encode_xlsx(["A"], [{"A": "1"}])
+
+
+def test_xlsx_is_byte_stable_across_a_clock_tick():
+    """openpyxl stamps the save time into docProps/core.xml; the writer puts the fixed time back, so equal inputs written
+    a second apart are still equal bytes (C-27). CI caught this when two encodes straddled a second."""
+    import time
+
+    a = encode_xlsx(["A"], [{"A": "1"}])
+    time.sleep(1.1)
+    assert a == encode_xlsx(["A"], [{"A": "1"}])

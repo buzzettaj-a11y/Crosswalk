@@ -1,10 +1,18 @@
 """PowerShell from the Windows tests."""
 import json
+import shutil
 import subprocess
 
 
+def shell():
+    """pwsh (PowerShell 7) when it's installed, else Windows PowerShell. On the GitHub runner, Windows PowerShell started
+    under the workflow's pwsh couldn't load Microsoft.PowerShell.Security, so Get-AuthenticodeSignature failed to load
+    even with PSModulePath cleared. pwsh has the same command and loads it."""
+    return shutil.which("pwsh") or "powershell"
+
+
 def ps(script):
-    p = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True, timeout=300)
+    p = subprocess.run([shell(), "-NoProfile", "-Command", script], capture_output=True, text=True, timeout=300)
     return p.returncode, p.stdout.strip(), p.stderr.strip()
 
 

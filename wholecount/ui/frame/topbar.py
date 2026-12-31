@@ -25,7 +25,10 @@ class _Square(QWidget):
 
 
 def backend_text(view):
-    """(text, old suffix or "") from the preflight's backend."""
+    """(text, old suffix or "") from the preflight's backend. With example data loaded, the sample file places the practice
+    addresses whatever this computer has, so the line says so (M12 question 15)."""
+    if view.practice:
+        return copy.get("top.backend.sample"), ""
     if view.backend == "geosupport":
         return (copy.get("top.backend.geosupport", release=view.release),
                 copy.get("top.backend.geosupport_old") if view.release_stale else "")

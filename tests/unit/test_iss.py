@@ -83,3 +83,16 @@ def test_geosupport_check_matches_m05():
 def test_upgrades_remove_the_old_internal_folder():
     assert r'Name: "{app}\_internal"' in section("InstallDelete")
     assert "recursesubdirs ignoreversion" in section("Files")
+
+
+def test_uninstall_asks_only_its_own_wholecount_to_close():
+    """Joe's answer in M15: the uninstaller asks a running Wholecount to close the normal way before it removes files. It
+    posts WM_CLOSE only to a window whose process image is {app}\\Wholecount.exe, waits, and never kills (A-17)."""
+    code = section("Code")
+    body = code.split("function InitializeUninstall(): Boolean;", 1)[1]
+    assert "CloseOurWholecount" in body.split("end;", 1)[0]
+    assert "WM_CLOSE = $0010" in code and "PostMessage(" in code
+    assert "QueryFullProcessImageNameW" in code and "ExpandConstant('{app}\\Wholecount.exe')" in code
+    assert "CompareText(" in code
+    for forbidden in ("TerminateProcess", "taskkill", "Stop-Process", "WM_QUIT", "ExitProcess"):
+        assert forbidden not in ISS, forbidden
