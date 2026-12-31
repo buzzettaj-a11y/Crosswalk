@@ -40,7 +40,7 @@ New in M15:
 
 Still open from earlier reports, all in one place:
 
-- **M14.** Q1 the publisher name on the signature (now "Joe Buzzetta"), Q2 per-machine installs only, Q3 the Windows job's cost, Q4 please start the Windows workflow once. It hasn't run yet, so nothing Windows-only has been seen to pass.
+- **M14.** Q1 to Q3 are answered above. Q4 is done: the Windows workflow now runs on every pull request and is green.
 - **M13 Q10.** Is a batch's ID built from file contents or file names?
 - **M12.** Q1 (download settings no longer make results stale), Q9 (no per-file bars during Download), Q15 (the top bar says "Addresses will not be placed" during a practice run).
 - **M11.** Q1 the calculated ZIP step gets no lookup during Process, Q2 Process's fast-path check never sees an SSN-shaped Client ID, Q3 date order and the two-digit rule apply only to Date_of_Birth.
@@ -134,7 +134,7 @@ Audit IDs closed: A-25, `tests/audit/test_A25_doc_refs.py`.
 
 ## Done list
 
-- [x] `make test`, `make offline`, `make copy` and `make docs-check` are green on Linux. **The Windows workflow hasn't run** (M14 question 4), so "green with no unexpected skips" on Windows is open.
+- [x] `make test`, `make offline`, `make copy` and `make docs-check` are green on Linux, and the Windows workflow is green: 13 passed, with only the 2 Geosupport tests skipped, which SKIP_ALLOWED permits. Getting there fixed the libcrypto allowlist entry, the sign tool's quoting, the CI certificate copy, PowerShell in the tests, the firewall test's target, the uninstaller's close step and the uninstall test's inherited offscreen setting.
 - [x] Both routes give the same exports as section 4 states, and the independent pandas check agrees with Results.
 - [ ] The 19,000-row set runs on the fake geocoder in CI inside the alarm: yes, once CI runs the new job. `make perf` on your machine with Geosupport is open, and the two over-budget items are answered.
 - [x] `tests/audit/INDEX.md` has no High or Medium row that isn't `done`: High 44, Medium 40, Low 17, all done. `tests/HARD_RULES.md` has sixteen `done` rows.
@@ -165,6 +165,6 @@ Copied from the milestone. Use the installer from the pull request's workflow ru
 
 - Your Windows numbers in `docs/PERFORMANCE.md`, which need your machine with Geosupport.
 - The Sandbox check, which needs you to start it.
-- **The Windows job's last red test, fixed after Joe's PC check was proposed.** `tests_windows/test_uninstall_closes_only_wholecount.py` failed because the installed app never showed a real window on the runner. The cause was the test, not the app: the firewall test's helper imports `tests/conftest.py`, which sets `QT_QPA_PLATFORM=offscreen` for the whole test run, and the uninstall test started Wholecount with that inherited, so Qt drew it offscreen. The test now starts the app without that variable. Joe's PC check is no longer needed for this.
+- Nothing on the Windows job: its last red test, the uninstall test, was the test's fault. The firewall test's helper imports `tests/conftest.py`, which sets `QT_QPA_PLATFORM=offscreen` for the whole run, and the uninstall test started Wholecount with that inherited, so it had no real window. The test now starts the app without it.
 - The two over-budget items are answered (a decision runs as a job; the Download stage's wait is accepted).
 - The NYC page details in `docs/REFERENCE_DATA.md` (question 5).
