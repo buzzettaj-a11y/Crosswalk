@@ -1,6 +1,7 @@
 """A-17: uninstalling asks Wholecount to close (the uninstaller's InitializeUninstall, M15) and leaves an unrelated process
 running. The uninstaller relaunches itself from a temporary copy, so the test waits for the app rather than for a fixed
 time, and shows the uninstall log when the app is still open."""
+import os
 import subprocess
 import sys
 import time
@@ -17,10 +18,12 @@ def test_uninstall_leaves_an_unrelated_process(tmp_path):
     target = tmp_path / "Wholecount"
     subprocess.run([str(setup), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/DIR={target}"], check=True, timeout=600)
     other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
-    app = subprocess.Popen([str(target / "Wholecount.exe")])
+    # Start it as a person would. tests/conftest.py, imported by the firewall test's helper, sets QT_QPA_PLATFORM=offscreen
+    # for this process, and an inherited offscreen platform gives the app no real window to ask to close.
+    env = {k: v for k, v in os.environ.items() if k != "QT_QPA_PLATFORM"}
+    app = subprocess.Popen([str(target / "Wholecount.exe")], env=env)
     try:
-        # Wait for the window, the way a person has the app open. The bundled app took longer than 5 s to show it on the
-        # runner, and the uninstaller asks a window to close, so it had nothing to ask.
+        # Wait for the window, the way a person has the app open: the uninstaller asks a window to close.
         from _ps import ps
         deadline = time.monotonic() + 60
         seen = ""
